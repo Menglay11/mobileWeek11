@@ -16,20 +16,40 @@ class GroceryScreen extends StatefulWidget {
 }
 
 class _GroceryScreenState extends State<GroceryScreen> {
-  void onCreateGrocery() {
-    // TODO Task 1.3 : open the GroceryForm in a modal bottom sheet
-    // showModalBottomSheet(context: context, builder: (context)) =>GroceryForm(),
-    showModalBottomSheet(
+  // void onCreateGrocery() {
+  // TODO Task 1.3 : open the GroceryForm in a modal bottom sheet
+  // showModalBottomSheet(context: context, builder: (context)) =>GroceryForm(),
+  // showModalBottomSheet(
+  //   context: context,
+  //   builder: (context) => GroceryForm(),
+  //   isScrollControlled: true,
+  // );
+
+  Future<void> onCreateGrocery() async {
+    final newGrocery = await showModalBottomSheet<Grocery>(
       context: context,
-      builder: (context) => GroceryForm(),
+      builder: (context) => const GroceryForm(),
       isScrollControlled: true,
     );
+
+    // This line runs after the sheet closes.
+    if (newGrocery == null) return;
+    debugPrint('Received ${newGrocery.name}, quantity ${newGrocery.quantity}');
+
     // TODO Part 3 : get the created grocery,
     //   add it using the grocery service and refresh the screen
+    setState(() {
+      widget.groceryService.addGrocery(newGrocery);
+    });
   }
 
   // TODO Part 4 : create onRemoveGrocery(Grocery grocery)
   //   remove the grocery using the grocery service and refresh the screen
+  void onRemoveGrocery(Grocery grocery) {
+    setState(() {
+      widget.groceryService.removeGrocery(grocery.id);
+    });
+  }
 
   Widget get content {
     Widget content = const Center(child: Text('No items added yet.'));
@@ -42,7 +62,14 @@ class _GroceryScreenState extends State<GroceryScreen> {
           Grocery grocery = widget.groceryService.groceries[index];
 
           // TODO Part 4 : wrap the tile in a Dismissible to remove it on swipe
-          return GroceryTile(grocery: grocery);
+          return Dismissible(
+            key: ValueKey(grocery.id),
+            direction: DismissDirection.horizontal,
+            onDismissed: (_) => onRemoveGrocery(grocery),
+            child: GroceryTile(grocery: grocery),
+          );
+
+          // return GroceryTile(grocery: grocery);
         },
       );
     }
